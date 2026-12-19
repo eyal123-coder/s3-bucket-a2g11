@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>העלאת תוצאות בדיקות דם</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; color: #1d1d1f; }
+  .box { max-width: 560px; margin: 60px auto; background: #fff; border-radius: 10px; padding: 28px 32px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  h1 { color: #12355b; font-size: 24px; margin: 0 0 4px; }
+  .lab { color: #555; margin-bottom: 20px; }
+  .rules { background: #eef2f7; border-radius: 6px; padding: 10px 14px; font-size: 14px; margin-bottom: 20px; }
+  input[type=file] { width: 100%; margin-bottom: 16px; font-size: 15px; }
+  button { background: #12355b; color: #fff; border: 0; border-radius: 6px; padding: 10px 22px; font-size: 16px; cursor: pointer; }
+  button:disabled { background: #999; cursor: default; }
+  ul { list-style: none; padding: 0; margin: 18px 0 0; }
+  li { padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 14px; }
+  .wait { background: #f1f3f6; color: #555; }
+  .ok { background: #e6f4ea; color: #1e7b34; }
+  .err { background: #fdecea; color: #b3261e; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>העלאת תוצאות בדיקות דם</h1>
+  <div class="lab">מעבדה: <span id="lab">...</span></div>
+  <div class="rules">
+    קבצים מותרים: PDF, CSV, JSON · גודל מרבי: 10MB לקובץ<br>
+    ההרשאה להעלאה תקפה עד <span id="until">...</span>
+  </div>
+  <input type="file" id="files" multiple accept=".pdf,.csv,.json">
+  <button id="upload" disabled>העלאה</button>
+  <ul id="list"></ul>
+</div>
+<script>
+  var permission = null;
+
+  function addRow(name) {
+    var li = document.createElement("li");
+    var b = document.createElement("bdi");
+    b.textContent = name;
+    li.appendChild(b);
+    li.appendChild(document.createTextNode(" – בהעלאה..."));
+    li.className = "wait";
+    document.getElementById("list").appendChild(li);
+    return li;
+  }
+
+  function setRow(li, text, cls) {
+    li.lastChild.textContent = " – " + text;
+    li.className = cls;
+  }
+
+  function showError(text) {
+    var li = document.createElement("li");
+    li.textContent = text;
+    li.className = "err";
+    document.getElementById("list").appendChild(li);
+  }
+
+  async function loadPermission() {
+    try {
+      var res = await fetch("permission.json", { cache: "no-store" });
+      permission = await res.json();
+    } catch (e) {
+      showError("הדף לא זמין כרגע, נסו שוב מאוחר יותר");
+      return;
+    }
+    document.getElementById("lab").textContent = permission.lab;
+    document.getElementById("until").textContent = new Date(permission.expires * 1000).toLocaleString("he-IL");
+    document.getElementById("upload").disabled = false;
+  }
+
+  async function uploadFile(file) {
+    var li = addRow(file.name);
+    if (Date.now() / 1000 > permission.expires) {
+      setRow(li, "ההרשאה פגה, רעננו את הדף", "err");
+      return;
+    }
+    if (file.size > permission.max_size) {
+      setRow(li, "הקובץ גדול מ-10MB", "err");
+      return;
+    }
+    var form = new FormData();
+    for (var name in permission.fields) {
+      form.append(name, permission.fields[name]);
+    }
+    form.set("key", permission.prefix + Date.now() + "-" + file.name);
+    form.append("file", file);
+    try {
+      var res = await fetch(permission.url, { method: "POST", body: form });
+      if (res.status === 201) {
+        setRow(li, "התקבל", "ok");
+      } else {
+        setRow(li, "נדחה (" + res.status + ")", "err");
+      }
+    } catch (e) {
+      setRow(li, "שגיאת רשת", "err");
+    }
+  }
+
+  document.getElementById("upload").onclick = async function () {
+    var files = document.getElementById("files").files;
+    if (files.length === 0) {
+      return;
+    }
+    this.disabled = true;
+    for (var i = 0; i < files.length; i++) {
+      await uploadFile(files[i]);
+    }
+    document.getElementById("files").value = "";
+    this.disabled = false;
+  };
+
+  loadPermission();
+</script>
+</body>
+</html>
