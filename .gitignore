@@ -1,0 +1,7 @@
+webhook.url
+labs.json
+*.pem
+*.log
+.aws/
+__pycache__/
+.DS_Store
