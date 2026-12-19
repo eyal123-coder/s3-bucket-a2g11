@@ -1,0 +1,12 @@
+{
+    "CORSRules": [
+        {
+            "AllowedHeaders": ["*"],
+            "AllowedMethods": ["POST"],
+            "AllowedOrigins": [
+                "https://a2g11-html.s3.amazonaws.com",
+                "https://a2g11-html.s3.us-east-1.amazonaws.com"
+            ]
+        }
+    ]
+}

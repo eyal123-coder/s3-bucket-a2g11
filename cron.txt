@@ -1,0 +1,2 @@
+* * * * * flock -n /tmp/scanner.lock /usr/bin/python3 /home/eyal/scanner/scan.py >> /home/eyal/scanner/cron.log 2>&1
+0 * * * * /usr/bin/python3 /home/eyal/scanner/make_permission.py >> /home/eyal/scanner/cron.log 2>&1

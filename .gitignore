@@ -5,3 +5,4 @@ labs.json
 .aws/
 __pycache__/
 .DS_Store
+permission.json
