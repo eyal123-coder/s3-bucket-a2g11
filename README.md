@@ -28,6 +28,7 @@
 | `policies/` | Bucket policies של ארבעת ה-buckets |
 | `cors.json` | CORS של `a2g11-mid`: רק POST, ורק מהדף ב-`a2g11-html` |
 | `cron.txt` | שתי משימות ה-cron שרצות בשרת |
+| `tests/s3_rules_test.py` | בודק ש-S3 עצמו דוחה בקשות אסורות (תרחישים D7 עד D11 באפיון) |
 
 ## איך זה עובד
 
@@ -54,6 +55,20 @@
 | C8 | מבנה תקין: השדות patient_id, test_type, value, unit, lab_id, ו-value מספר בטווח סביר |
 
 לפני ההעתקה ל-clean או ל-dirty נבדק ה-ETag, כדי לוודא שהקובץ לא הוחלף אחרי שנסרק.
+
+## בדיקות
+
+תרחישים D1 עד D6 נבדקים בהעלאת קבצים דרך הדף: קובץ תקין, EICAR, קובץ הרצה בשם `.pdf`,
+PDF עם JavaScript, CSV Injection ו-JSON בלי שדה חובה. התוצאה נראית ב-Slack, בלוג וב-buckets.
+
+תרחישים D7 עד D11 נבדקים עם הסקריפט:
+
+```
+python3 tests/s3_rules_test.py
+```
+
+הוא מנסה להעלות לתיקייה של מעבדה אחרת, ישר ל-clean, עם הרשאה שפג תוקפה ועם קובץ של 20MB,
+וגם לקרוא מ-mid ומ-clean בלי הרשאה ולגשת לדף ב-HTTP. לכל בקשה הוא מדפיס PASS אם S3 דחה אותה.
 
 ## התקנה בשרת (Ubuntu)
 
